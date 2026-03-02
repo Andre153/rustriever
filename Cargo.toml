@@ -1,0 +1,69 @@
+[package]
+name = "rustriever"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "rustriever-server"
+path = "src/bin/server.rs"
+
+[[bin]]
+name = "rustriever"
+path = "src/bin/cli.rs"
+
+[dependencies]
+# Web
+actix-web = "4"
+actix-cors = "0.7"
+actix-multipart = "0.7"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+futures-util = "0.3"
+
+# Serialization ("Pydantic" equivalent)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+validator = { version = "0.19", features = ["derive"] }
+
+# Database (async, compile-time checked)
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono", "migrate"] }
+
+# Env & Config
+dotenvy = "0.15"
+envy = "0.4"
+
+# HTTP client (for Groq, Cohere, etc.)
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# Vector DB
+qdrant-client = "1.13"
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+tracing-actix-web = "0.7"
+anyhow = "1"
+thiserror = "2"
+
+# Auth
+argon2 = "0.5"
+jsonwebtoken = "9"
+actix-web-httpauth = "0.8"
+
+# OpenAPI / Swagger
+utoipa = { version = "5", features = ["actix_extras", "uuid", "chrono"] }
+utoipa-actix-web = "0.1"
+utoipa-swagger-ui = { version = "9", features = ["actix-web", "vendored"] }
+
+# Document processing
+pdf-extract = "0.7"
+zip = "2"
+tempfile = "3"
+libc = "0.2"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+colored = "3"
