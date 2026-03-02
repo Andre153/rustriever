@@ -2,9 +2,9 @@
 
 # Rustriever
 
-**Sub-second RAG retrieval and generation, built in Rust.**
+**A high-performance RAG system built in Rust.**
 
-A high-performance Retrieval-Augmented Generation API that chunks, embeds, stores, and queries documents — then streams LLM answers grounded in your data.
+Chunk, embed, store, and query your documents — then stream grounded LLM answers in real time.
 
 <br/>
 
@@ -22,94 +22,29 @@ A high-performance Retrieval-Augmented Generation API that chunks, embeds, store
 
 ---
 
-## Benchmarks
+## Overview
 
-> Tested on **Azure Standard F4s v2** (4 vCPUs, 8 GiB memory) in **West US**, using **Groq** (`openai/gpt-oss-20b`) for LLM completions and **Cohere** (`embed-english-light-v3.0`) for embeddings.
->
-> The vector database contains the full **1,000 PDFs** from the [Open RAG Bench dataset](https://www.reddit.com/r/Rag/comments/1nkad09/open_rag_bench_dataset_1000_pdfs_3000_queries/) ([Google Drive](https://drive.google.com/drive/u/1/folders/18q_zokgsrMsL-Xfx4OcYST1DLb8TNzYY)) — totaling **10,250 + 16,968 chunks** (500-word chunk size, 50-word overlap). All answers include **3 sources**.
+Rustriever is a complete Retrieval-Augmented Generation system written in Rust. It ships as two binaries that share a common library:
 
-### Results Summary
+- **`rustriever-server`** — A production-ready REST API built on Actix-web. Handles document ingestion, semantic search, JWT auth, and streaming LLM responses over SSE.
+- **`rustriever`** — An interactive CLI REPL for chatting and querying your Qdrant collections directly from the terminal, no server required.
 
-| Metric | USA Server (curl localhost) | Brazil Browser → USA Server |
-|--------|----------------------------|-----------------------------|
-| **Time to First Token (TTFT)** | **< 160 ms** | **< 900 ms** |
-| **Total Completion** | **< 700 ms** | **< 1 second** |
-
-### Query 1 — *"Is there an iterative process involved in refining code during collaboration among LLM agents?"*
-
-<table>
-<tr>
-<td><strong>USA Server (curl)</strong></td>
-<td><strong>Brazil Browser → USA Server</strong></td>
-</tr>
-<tr>
-<td><img src="docs/benchmarks/1_usa_server.png" alt="Query 1 — USA server curl results" width="500"/></td>
-<td><img src="docs/benchmarks/1_brazil_browser.png" alt="Query 1 — Brazil browser results" width="500"/></td>
-</tr>
-<tr>
-<td>TTFT: 0.150–0.155s · Total: 0.459–0.567s</td>
-<td>TTFT: 0.64–0.78s · Total: 0.67–0.88s</td>
-</tr>
-</table>
-
-### Query 2 — *"Are higher values better for SI-SDR, SDR, PESQ, and STOI metrics?"*
-
-<table>
-<tr>
-<td><strong>USA Server (curl)</strong></td>
-<td><strong>Brazil Browser → USA Server</strong></td>
-</tr>
-<tr>
-<td><img src="docs/benchmarks/2_usa_server.png" alt="Query 2 — USA server curl results" width="500"/></td>
-<td><img src="docs/benchmarks/2_brazil_browser.png" alt="Query 2 — Brazil browser results" width="500"/></td>
-</tr>
-<tr>
-<td>TTFT: 0.149–0.150s · Total: 0.506–0.632s</td>
-<td>TTFT: 0.65–0.80s · Total: 0.80–0.84s</td>
-</tr>
-</table>
-
-### Query 3 — *"What is the accuracy of the base NLP model for market return direction?"*
-
-<table>
-<tr>
-<td><strong>USA Server (curl)</strong></td>
-<td><strong>Brazil Browser → USA Server</strong></td>
-</tr>
-<tr>
-<td><img src="docs/benchmarks/3_usa_server.png" alt="Query 3 — USA server curl results" width="500"/></td>
-<td><img src="docs/benchmarks/3_brazil_browser.png" alt="Query 3 — Brazil browser results" width="500"/></td>
-</tr>
-<tr>
-<td>TTFT: 0.146–0.149s · Total: 0.601–0.654s</td>
-<td>TTFT: 0.54–0.64s · Total: 0.64–0.81s</td>
-</tr>
-</table>
-
-### Roadmap
-
-- Further optimize TTFT and total completion latency
-- Improve answer accuracy and source relevance
-- Expand benchmark coverage with more query types
+The entire pipeline — upload, chunk, embed, store, search, generate — runs in a single async Rust process with no Python dependencies.
 
 ---
 
-## Why Rustriever?
+## Features
 
-Most RAG stacks glue together Python microservices with high per-request overhead. Rustriever collapses the entire pipeline — document ingestion, vector search, and LLM streaming — into a **single async Rust binary**. The result: **sub-1-second time-to-first-token** on retrieval-augmented queries, even with large document collections.
-
-### Key Features
-
-- **Full RAG pipeline in one binary** — upload, chunk, embed, store, search, and generate
-- **Two API keys, maximum speed** — [Groq](https://groq.com) for LLM completions, [Cohere](https://cohere.com) for embeddings
-- **Real-time SSE streaming** — tokens stream to the client as they're generated, with sources delivered as a leading SSE event
-- **Default model: `openai/gpt-oss-20b`** — running on **Groq's LPU** inference hardware for maximum speed
-- **Cohere Embed v3** — `embed-english-light-v3.0` at 384 dimensions for fast, high-quality embeddings with asymmetric search (separate query vs document encoding)
-- **Concurrent document ingestion** — ZIP archives are unpacked and processed across 8 parallel workers with batched embedding calls
-- **Qdrant HNSW vector search** — cosine similarity with high-performance approximate nearest neighbor search
-- **JWT auth + Argon2id password hashing** — production-ready user management
-- **Interactive Swagger UI** — every endpoint documented with OpenAPI 3.0
+- **Full RAG pipeline** — upload, chunk, embed, store, search, and stream answers from one binary
+- **Two API keys to get started** — [Groq](https://groq.com) for LLM completions, [Cohere](https://cohere.com) for embeddings
+- **SSE streaming** — tokens stream to the client as they are generated; sources are delivered as a leading SSE event before generation begins
+- **Cohere Embed v3** — asymmetric encoding with separate `search_document` and `search_query` input types for higher retrieval accuracy
+- **Concurrent ingestion** — ZIP archives are unpacked and processed across 8 parallel workers with batched Cohere calls (100 chunks/batch) and batched Qdrant inserts (50 chunks/batch)
+- **Qdrant HNSW search** — cosine similarity with approximate nearest neighbor indexing
+- **JWT auth + Argon2id** — stateless authentication with secure password hashing
+- **Interactive Swagger UI** — auto-generated OpenAPI 3.0 docs at `/swagger-ui/`
 - **Built-in chat frontend** — a minimal SSE-powered UI at `/static/chat.html` for testing RAG and plain chat
+- **Interactive CLI REPL** — switch between plain chat and RAG mode, change collections, and adjust retrieval limits at runtime
 
 ---
 
@@ -131,13 +66,6 @@ Most RAG stacks glue together Python microservices with high per-request overhea
                        │  │ HNSW Index  │  │  Users/Auth  │               │
                        │  └─────────────┘  └──────────────┘               │
                        └──────────────────────────────────────────────────┘
-                                          │
-                       ┌──────────────────┴──────────────────┐
-                       │                                     │
-              ┌────────────────┐                 ┌───────────────────┐
-              │   Groq API     │                 │   Cohere API      │
-              │  LLM on LPU    │                 │   Embed v3        │
-              └────────────────┘                 └───────────────────┘
 ```
 
 ---
@@ -148,8 +76,8 @@ Most RAG stacks glue together Python microservices with high per-request overhea
 
 - **Rust 1.70+** — install via [rustup](https://rustup.rs/)
 - **Docker & Docker Compose** — for PostgreSQL and Qdrant
-- **Groq API key** — get one at [console.groq.com](https://console.groq.com/) — for LLM completions
-- **Cohere API key** — get one at [dashboard.cohere.com](https://dashboard.cohere.com/) — for embeddings
+- **Groq API key** — [console.groq.com](https://console.groq.com/)
+- **Cohere API key** — [dashboard.cohere.com](https://dashboard.cohere.com/)
 
 ### 1. Clone and configure
 
@@ -159,22 +87,24 @@ cd rustriever
 cp .env.example .env
 ```
 
-Edit `.env` with your API keys:
+Edit `.env` with your credentials:
 
 ```env
-# ── Required ─────────────────────────────────────────────
+# ── Required ──────────────────────────────────────────────
 GROQ_API_KEY=gsk_your-groq-key-here
 COHERE_API_KEY=your-cohere-key-here
 
-# ── Infrastructure (defaults work with docker-compose) ───
+# ── Infrastructure (defaults work with docker-compose) ────
 DATABASE_URL=postgres://rustriever:rustriever@localhost:5432/rustriever
 JWT_SECRET=change-me-to-a-long-random-string
 QDRANT_URL=http://localhost:6334
 
-# ── Embedding model ─────────────────────────────────────
+# ── Embedding model ───────────────────────────────────────
 EMBEDDING_MODEL=embed-english-light-v3.0
 EMBEDDING_DIMENSION=384
 ```
+
+> The CLI only requires `GROQ_API_KEY` (plus `COHERE_API_KEY` for RAG mode). `DATABASE_URL` and `JWT_SECRET` are only needed by the server.
 
 ### 2. Start infrastructure
 
@@ -182,41 +112,76 @@ EMBEDDING_DIMENSION=384
 docker compose up -d
 ```
 
-This spins up **PostgreSQL 16** and **Qdrant 1.13**.
+Starts **PostgreSQL 16** and **Qdrant 1.13**.
 
 ### 3. Build and run
 
+**API server:**
+
 ```bash
-cargo build --release
-cargo run --release
+cargo run --bin rustriever-server
 ```
 
 The server starts at `http://127.0.0.1:8080`. Database migrations run automatically on first boot.
+
+**CLI REPL:**
+
+```bash
+cargo run --bin rustriever                          # Plain chat mode
+cargo run --bin rustriever -- --collection docs     # Start in RAG mode
+```
 
 ### 4. Try it out
 
 - **Chat UI** → [http://localhost:8080/static/chat.html](http://localhost:8080/static/chat.html)
 - **Swagger UI** → [http://localhost:8080/swagger-ui/](http://localhost:8080/swagger-ui/)
 
-Upload a document, type a question with a collection name, and watch tokens stream back in under a second.
+---
+
+## CLI REPL
+
+The CLI provides an interactive shell for chatting and querying Qdrant collections without running the full server.
+
+```
+Commands:
+  /chat               Switch to plain chat mode
+  /rag <collection>   Switch to RAG mode using the given collection
+  /limit <n>          Set number of retrieved chunks (default: 5)
+  /help               Show available commands
+  /quit               Exit
+```
 
 ---
 
-## Default LLM: openai/gpt-oss-20b via Groq
+## RAG Pipeline
 
-Rustriever ships with **`openai/gpt-oss-20b`** as the default model, running on **[Groq](https://groq.com)**'s LPU inference hardware. This gives you:
+### Ingestion
 
-- **Extremely low latency** — Groq's LPU delivers tokens faster than GPU-based providers
-- **High quality** — gpt-oss-20b provides strong reasoning and instruction following
-- **Simple setup** — just set your `GROQ_API_KEY`
+```
+File upload (up to 2 GB, streamed to disk)
+  → Text extraction (PDF via pdf-extract / TXT via UTF-8)
+  → ZIP? Unpack and process entries concurrently (8 workers)
+  → Word-level chunking (configurable size + overlap)
+  → Batch embed via Cohere (100 chunks/call, input_type=search_document)
+  → Batch insert into Qdrant (50 chunks/insert)
+```
 
-You can override the model per request by passing `"model": "openai/gpt-oss-20b"` (or any other [Groq model](https://console.groq.com/docs/models)) in the `/chat` request body.
+### Query
+
+```
+User question
+  → Embed query via Cohere (input_type=search_query)
+  → Qdrant HNSW search (top-K, cosine similarity)
+  → Inject retrieved chunks as system context
+  → Stream LLM answer via SSE (Groq)
+  → Sources emitted as leading "event: sources" SSE event
+```
 
 ---
 
 ## API Reference
 
-All endpoints live under `/api/v1`.
+All endpoints are under `/api/v1`.
 
 ### Documents
 
@@ -231,14 +196,14 @@ All endpoints live under `/api/v1`.
 |--------|----------|-------------|
 | `POST` | `/chat` | Single-turn LLM completion |
 | `POST` | `/chat/stream` | SSE-streamed LLM completion |
-| `POST` | `/chat-rag` | RAG: retrieve context → generate answer |
+| `POST` | `/chat-rag` | RAG: retrieve context then generate answer |
 | `POST` | `/chat-rag/stream` | SSE-streamed RAG (sources event + LLM tokens) |
 
 ### Users
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/users/register` | Create account (Argon2id-hashed passwords) |
+| `POST` | `/users/register` | Create account (Argon2id-hashed password) |
 | `POST` | `/users/login` | Get a JWT bearer token |
 | `GET`  | `/users/me` | Current user profile (requires Bearer token) |
 
@@ -248,33 +213,7 @@ All endpoints live under `/api/v1`.
 |--------|----------|-------------|
 | `GET`  | `/health` | Liveness check |
 
-> For full request/response schemas with examples, see the interactive **[Swagger UI](http://localhost:8080/swagger-ui/)**.
-
----
-
-## RAG Pipeline
-
-### Upload flow
-
-```
-File upload (up to 2 GB, streamed to disk — never held in memory)
-  → Text extraction (PDF via pdf-extract / TXT via UTF-8)
-  → ZIP? Unpack → process entries concurrently (8 workers)
-  → Word-level chunking (configurable size + overlap)
-  → Batch embedding via Cohere (100 chunks per API call, input_type=search_document)
-  → Batch insert into Qdrant (50 chunks per insert)
-```
-
-### Query flow
-
-```
-User question
-  → Embed the query via Cohere (input_type=search_query)
-  → Qdrant HNSW search (top-K, cosine similarity)
-  → Inject retrieved chunks as system prompt context
-  → Stream LLM answer via SSE (Groq)
-  → Sources emitted as leading "event: sources" SSE event
-```
+> Full request/response schemas with examples are in the interactive **[Swagger UI](http://localhost:8080/swagger-ui/)**.
 
 ---
 
@@ -282,15 +221,15 @@ User question
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `GROQ_API_KEY` | Groq API key for LLM chat completions | *required* |
+| `GROQ_API_KEY` | Groq API key for LLM completions | *required* |
 | `COHERE_API_KEY` | Cohere API key for embeddings | *required* |
-| `DATABASE_URL` | PostgreSQL connection string | *required (local)* |
-| `JWT_SECRET` | Secret for signing JWT tokens | *required (local)* |
+| `DATABASE_URL` | PostgreSQL connection string | *required (server)* |
+| `JWT_SECRET` | Secret for signing JWT tokens | *required (server)* |
 | `QDRANT_URL` | Qdrant gRPC endpoint | `http://localhost:6334` |
 | `LLM_MODEL` | Groq model for chat completions | `openai/gpt-oss-20b` |
 | `EMBEDDING_MODEL` | Cohere embedding model name | `embed-english-light-v3.0` |
 | `EMBEDDING_DIMENSION` | Vector dimensionality (must match model) | `384` |
-| `CHUNK_SIZE` | Default words per chunk | `500` |
+| `CHUNK_SIZE` | Words per chunk | `500` |
 | `CHUNK_OVERLAP` | Overlap words between consecutive chunks | `50` |
 | `HOST` | Server bind address | `127.0.0.1` |
 | `PORT` | Server port | `8080` |
@@ -302,7 +241,10 @@ User question
 
 ```
 src/
-├── main.rs                 # Entry point, server bootstrap, pdf-extract stdout silencing
+├── bin/
+│   ├── server.rs           # API server entry point
+│   └── cli.rs              # Interactive REPL entry point
+├── lib.rs                  # Shared library re-exports
 ├── config.rs               # Env-based config via serde + envy
 ├── routes.rs               # Route registration (public + JWT-protected)
 ├── errors.rs               # Unified AppError → HTTP response mapping
@@ -316,9 +258,9 @@ src/
 │   └── responses.rs        # Response DTOs with utoipa OpenAPI schemas
 ├── services/
 │   ├── llm.rs              # Groq LLM client (sync + SSE streaming)
-│   ├── embeddings.rs       # Cohere Embed v3 client (asymmetric search support)
-│   ├── qdrant.rs           # Qdrant vector DB client (collections, insert, search)
-│   ├── document.rs         # Text extraction, ZIP unpacking, word-level chunking
+│   ├── embeddings.rs       # Cohere Embed v3 client
+│   ├── qdrant.rs           # Qdrant vector DB client
+│   ├── document.rs         # Text extraction, ZIP unpacking, chunking
 │   └── password.rs         # Argon2id hashing & verification
 ├── middleware/
 │   └── auth.rs             # JWT decode + Claims injection
@@ -339,33 +281,35 @@ docker-compose.yml          # PostgreSQL 16 + Qdrant 1.13
 
 | Layer | Technology | Role |
 |-------|-----------|------|
-| **Runtime** | **Rust** + **Tokio** + **Actix-web 4** | Async web server with zero-cost abstractions |
-| **LLM** | **Groq** (`openai/gpt-oss-20b`) | Chat completions + SSE streaming at LPU speed |
-| **Embeddings** | **Cohere** Embed v3 (`embed-english-light-v3.0`) | Fast asymmetric document + query vectorization |
-| **Vector DB** | **Qdrant 1.13** (HNSW, cosine similarity) | Sub-millisecond approximate nearest neighbor search |
-| **Database** | **PostgreSQL 16** + **SQLx** | Users, auth, migrations, compile-time checked queries |
-| **Auth** | **JWT** + **Argon2id** | Stateless authentication with secure password storage |
-| **Docs** | **utoipa** → OpenAPI 3.0 → **Swagger UI** | Auto-generated interactive API docs |
-| **Ingestion** | **pdf-extract** + **zip** crate | PDF text extraction, ZIP archive processing |
-| **Infra** | **Docker Compose** | One-command PostgreSQL + Qdrant setup |
+| **Runtime** | Rust + Tokio + Actix-web 4 | Async web server |
+| **LLM** | Groq (`openai/gpt-oss-20b`) | Chat completions + SSE streaming |
+| **Embeddings** | Cohere Embed v3 | Asymmetric document + query vectorization |
+| **Vector DB** | Qdrant 1.13 (HNSW, cosine similarity) | Approximate nearest neighbor search |
+| **Database** | PostgreSQL 16 + SQLx | Users, auth, compile-time checked queries |
+| **Auth** | JWT + Argon2id | Stateless auth with secure password storage |
+| **Docs** | utoipa → OpenAPI 3.0 → Swagger UI | Auto-generated interactive API docs |
+| **Ingestion** | pdf-extract + zip crate | PDF text extraction, ZIP archive processing |
+| **Infra** | Docker Compose | One-command PostgreSQL + Qdrant setup |
 
 ---
 
 ## Development
 
 ```bash
-# Development mode
-cargo run
+# Run the API server
+cargo run --bin rustriever-server
+
+# Run the CLI REPL
+cargo run --bin rustriever
 
 # Debug logging
-RUST_LOG=debug cargo run
+RUST_LOG=debug cargo run --bin rustriever-server
 
 # Run tests
 cargo test
 
 # Production build
 cargo build --release
-./target/release/rustriever
 ```
 
 ---
